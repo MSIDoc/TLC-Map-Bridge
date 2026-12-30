@@ -4,5 +4,11 @@
   "status_game_not_loaded": "Spiel noch nicht geladen oder gestartet",
   "status_connected": "Live-Telemetrie aktiv",
   "label_coords": "Koordinaten",
-  "label_heading": "Kurs"
+  "label_heading": "Kurs",
+  "btn_center": "Zentrieren",
+  "help_title": "Touch-Steuerung & Navigation",
+  "help_map_pan": "Linker Kartenbereich: Mit einem Finger frei verschieben oder über + / - zoomen.",
+  "help_swipe_zone": "Rechte Telemetrie-Leiste: Hier horizontal wischen, um zwischen deinen iCUE-Seiten zu wechseln.",
+  "btn_close": "Schließen"
+
 }

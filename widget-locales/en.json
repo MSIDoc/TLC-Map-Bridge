@@ -4,5 +4,11 @@
   "status_game_not_loaded": "Game not loaded or started yet",
   "status_connected": "Live telemetry active",
   "label_coords": "Coordinates",
-  "label_heading": "Heading"
+  "label_heading": "Heading",
+  "btn_center": "Center",
+  "help_title": "Touch Controls & Navigation",
+  "help_map_pan": "Left map area: Drag with one finger to pan the map freely, or use + / - to zoom.",
+  "help_swipe_zone": "Right telemetry panel: Swipe horizontally here to switch between your iCUE widget pages.",
+  "btn_close": "Close"
+
 }
