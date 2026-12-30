@@ -1,0 +1,8 @@
+{
+  "title_widget": "TLC Live-Radar",
+  "status_bridge_offline": "TLC Map Bridge nicht erreichbar. Bitte lokalen Bridge-Service starten.",
+  "status_game_not_loaded": "Spiel noch nicht geladen oder gestartet",
+  "status_connected": "Live-Telemetrie aktiv",
+  "label_coords": "Koordinaten",
+  "label_heading": "Kurs"
+}

@@ -1,0 +1,8 @@
+{
+  "title_widget": "TLC Live Radar",
+  "status_bridge_offline": "TLC Map Bridge not reachable. Please start the local bridge service.",
+  "status_game_not_loaded": "Game not loaded or started yet",
+  "status_connected": "Live telemetry active",
+  "label_coords": "Coordinates",
+  "label_heading": "Heading"
+}
