@@ -8,7 +8,7 @@
   "btn_center": "Center",
   "help_title": "Touch Controls & Navigation",
   "help_map_pan": "Left map area: Drag with one finger to pan the map freely, or use + / - to zoom.",
-  "help_swipe_zone": "Right telemetry panel: Swipe horizontally here to switch between your iCUE widget pages.",
+  "help_swipe_zone": "Right telemetry panel: Displays live coordinates (X/Y/Z) and your current heading in real time.",
   "btn_close": "Close"
 
 }

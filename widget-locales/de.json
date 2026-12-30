@@ -8,7 +8,7 @@
   "btn_center": "Zentrieren",
   "help_title": "Touch-Steuerung & Navigation",
   "help_map_pan": "Linker Kartenbereich: Mit einem Finger frei verschieben oder über + / - zoomen.",
-  "help_swipe_zone": "Rechte Telemetrie-Leiste: Hier horizontal wischen, um zwischen deinen iCUE-Seiten zu wechseln.",
+  "help_swipe_zone": "Rechte Telemetrie-Leiste: Zeigt Live-Koordinaten (X/Y/Z) und deinen aktuellen Kurs in Echtzeit.",
   "btn_close": "Schließen"
 
 }
