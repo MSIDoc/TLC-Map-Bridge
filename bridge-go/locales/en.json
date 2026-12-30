@@ -1,0 +1,8 @@
+{
+  "flag_port_desc": "Local HTTP port for the TLC Map Bridge",
+  "flag_dir_desc": "Path to the directory containing live_coords.json",
+  "flag_lang_desc": "Language code (e.g. en, de) - auto-detected if empty",
+  "server_started": "[TLC-Map-Bridge v%s] Started on http://%s (Language: %s)",
+  "watching_file": "[TLC-Map-Bridge] Watching file: %s",
+  "server_error": "Server error: %v"
+}
