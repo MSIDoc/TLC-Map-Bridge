@@ -9,6 +9,14 @@
   "help_title": "Touch Controls & Navigation",
   "help_map_pan": "Left map area: Drag with one finger to pan the map freely, or use + / - to zoom.",
   "help_swipe_zone": "Right telemetry panel: Displays live coordinates (X/Y/Z) and your current heading in real time.",
-  "btn_close": "Close"
-
+  "help_drawer_info": "Menu (⋮) & Settings: Tap the three-dot menu at the top right to slide open the left settings drawer (Blue/Green theme). Close via <, swipe left, or tap the right panel.",
+  "btn_close": "Close",
+  "menu_settings": "Settings",
+  "menu_help": "Help",
+  "anchor_wiki_settings": "WIKI / SETTINGS",
+  "settings_title": "Settings",
+  "settings_theme_label": "Radar Color (Theme)",
+  "theme_blue": "Radar Blue",
+  "theme_green": "Tactical Green",
+  "bridge_sync_label": "BRIDGE SYNC"
 }

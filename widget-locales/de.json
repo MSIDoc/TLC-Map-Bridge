@@ -9,6 +9,14 @@
   "help_title": "Touch-Steuerung & Navigation",
   "help_map_pan": "Linker Kartenbereich: Mit einem Finger frei verschieben oder über + / - zoomen.",
   "help_swipe_zone": "Rechte Telemetrie-Leiste: Zeigt Live-Koordinaten (X/Y/Z) und deinen aktuellen Kurs in Echtzeit.",
-  "btn_close": "Schließen"
-
+  "help_drawer_info": "Menü (⋮) & Settings: Über das Drei-Punkte-Menü oben rechts öffnest du die Einstellungen auf der linken Seite (Farbwechsel Blau/Grün). Schließen per <, Wisch nach links oder Tipp rechts.",
+  "btn_close": "Schließen",
+  "menu_settings": "Einstellungen",
+  "menu_help": "Hilfe",
+  "anchor_wiki_settings": "WIKI / SETTINGS",
+  "settings_title": "Einstellungen",
+  "settings_theme_label": "Radar-Farbe (Theme)",
+  "theme_blue": "Radar-Blau",
+  "theme_green": "Taktik-Grün",
+  "bridge_sync_label": "BRIDGE SYNC"
 }
