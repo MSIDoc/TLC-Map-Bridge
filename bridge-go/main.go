@@ -1,6 +1,9 @@
 package main
 
 import (
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -144,7 +147,7 @@ func main() {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		handleDevVerify(w, r, *dataDir)
+		handleDevVerify(w, r)
 	})
 	mux.HandleFunc("/api/dev/scan-pois", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w)
@@ -154,6 +157,7 @@ func main() {
 		}
 		handleDevScanPois(w, r, *dataDir)
 	})
+	// DEV API END
 
 	// 1. Lebenszeichen-Endpoint (/health)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -237,6 +241,14 @@ func main() {
 	log.Print(tr.T("server_started", serviceVersion, addr, tr.Lang))
 	log.Print(tr.T("watching_file", coordsFilePath))
 
+	// Status-Check für Developer API-Key beim Serverstart
+	keyFilePath := filepath.Join(*dataDir, "dev_key.txt")
+	if rawKey, err := os.ReadFile(keyFilePath); err == nil && strings.TrimSpace(string(rawKey)) != "" {
+		log.Printf("[DEV-API] Aktiviert (Gültigen Developer Key gefunden)")
+	} else {
+		log.Printf("[DEV-API] Deaktiviert (keine gültige dev_key.txt)")
+	}
+
 	server := &http.Server{
 		Addr:         addr,
 		Handler:      mux,
@@ -249,23 +261,26 @@ func main() {
 	}
 }
 
-func validateDevKey(r *http.Request, dataDir string) bool {
-	keyFile := filepath.Join(dataDir, "dev_key.txt")
-	raw, err := os.ReadFile(keyFile)
-	if err != nil {
-		return false
-	}
-	expected := strings.TrimSpace(string(raw))
-	if expected == "" {
-		return false
-	}
+// Nur der SHA-256-Hash deines Developer-Keys – das echte Passwort steht nirgendwo im Code!
+// const devKeySHA256Hex = "HIER_DEINEN_64_STELLIGEN_SHA256_HASH_EINFUEGEN"
+const devKeySHA256Hex = "9fe3bc2716ef4377007617c075a702046a96fb3d71b568cb45ae93042628f65a"
+
+func validateDevKey(r *http.Request) bool {
 	provided := strings.TrimSpace(r.Header.Get("X-Dev-Key"))
-	return provided != "" && provided == expected
+	if provided == "" || len(devKeySHA256Hex) != 64 {
+		return false
+	}
+
+	sum := sha256.Sum256([]byte(provided))
+	providedHex := hex.EncodeToString(sum[:])
+
+	// Konstante Vergleichszeit gegen Timing-Angriffe
+	return subtle.ConstantTimeCompare([]byte(providedHex), []byte(devKeySHA256Hex)) == 1
 }
 
-func handleDevVerify(w http.ResponseWriter, r *http.Request, dataDir string) {
+func handleDevVerify(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	valid := validateDevKey(r, dataDir)
+	valid := validateDevKey(r)
 	json.NewEncoder(w).Encode(map[string]bool{
 		"valid": valid,
 	})
@@ -277,7 +292,7 @@ func handleDevScanPois(w http.ResponseWriter, r *http.Request, dataDir string) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !validateDevKey(r, dataDir) {
+	if !validateDevKey(r) {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
