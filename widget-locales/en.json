@@ -18,5 +18,10 @@
   "settings_theme_label": "Radar Color (Theme)",
   "theme_blue": "Radar Blue",
   "theme_green": "Tactical Green",
-  "bridge_sync_label": "BRIDGE SYNC"
+  "bridge_sync_label": "BRIDGE SYNC",
+  "settings_dev_api_key": "Developer API Key (Optional)",
+  "dev_tools_label": "Developer Tools",
+  "dev_scan_pois_btn": "Scan POIs from Game",
+  "dev_scan_triggered": "Scan triggered – refreshing map...",
+  "dev_scan_error": "Scan failed"
 }

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 )
 
@@ -24,11 +25,69 @@ type HealthResponse struct {
 	Timestamp int64  `json:"timestamp"`
 }
 
+// PlayerCoords beschreibt die Position und Blickrichtung des Spielers.
+type PlayerCoords struct {
+	X   float64 `json:"x"`
+	Y   float64 `json:"y"`
+	Z   float64 `json:"z"`
+	Yaw float64 `json:"yaw"`
+}
+
+// CoordsPayload bildet die live_coords.json aus UE4SS ab.
+type CoordsPayload struct {
+	Version int          `json:"version"`
+	InWorld bool         `json:"inWorld"`
+	Status  string       `json:"status,omitempty"`
+	Player  PlayerCoords `json:"player"`
+}
+
 // FallbackCoordsResponse wird geliefert, wenn noch keine live_coords.json existiert.
 type FallbackCoordsResponse struct {
 	Version int    `json:"version"`
 	InWorld bool   `json:"inWorld"`
 	Status  string `json:"status"`
+}
+
+// POIItem beschreibt einen einzelnen Ort mit fester ID und spielerspezifischen Koordinaten.
+type POIItem struct {
+	ID   string  `json:"id"`
+	Name string  `json:"name"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+// POIsFile bildet die Struktur der pois.json in %LOCALAPPDATA%\TLC_MapBridge ab.
+type POIsFile struct {
+	Version int       `json:"version"`
+	POIs    []POIItem `json:"pois"`
+}
+
+// ensureDefaultPOIsFile legt beim ersten Start eine Standard-pois.json an, falls noch keine existiert.
+func ensureDefaultPOIsFile(filePath string) error {
+	if _, err := os.Stat(filePath); err == nil {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
+		return err
+	}
+
+	initial := POIsFile{
+		Version: 1,
+		POIs: []POIItem{
+			{
+				ID:   "dock_37",
+				Name: "Dock 37",
+				X:    11,
+				Y:    8,
+			},
+		},
+	}
+
+	raw, err := json.MarshalIndent(initial, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filePath, raw, 0644)
 }
 
 func getDefaultDataDir() string {
@@ -48,8 +107,8 @@ func getDefaultDataDir() string {
 func setCORSHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Dev-Key")
 	w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
 }
 
@@ -71,7 +130,30 @@ func main() {
 	flag.Parse()
 
 	coordsFilePath := filepath.Join(*dataDir, "live_coords.json")
+	poisFilePath := filepath.Join(*dataDir, "pois.json")
+	if err := ensureDefaultPOIsFile(poisFilePath); err != nil {
+		log.Printf("Warning: could not initialize pois.json: %v", err)
+	}
+
 	mux := http.NewServeMux()
+
+	// Dev API
+	mux.HandleFunc("/api/dev/verify", func(w http.ResponseWriter, r *http.Request) {
+		setCORSHeaders(w)
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		handleDevVerify(w, r, *dataDir)
+	})
+	mux.HandleFunc("/api/dev/scan-pois", func(w http.ResponseWriter, r *http.Request) {
+		setCORSHeaders(w)
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		handleDevScanPois(w, r, *dataDir)
+	})
 
 	// 1. Lebenszeichen-Endpoint (/health)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -111,11 +193,47 @@ func main() {
 			return
 		}
 
+		var payload CoordsPayload
+		if err := json.Unmarshal(data, &payload); err != nil {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(data)
+			return
+		}
+
+		// UE5-Zentimeter in Ingame-Kartenkoordinaten (÷ 10.000) umrechnen
+		payload.Player.X /= 10000.0
+		payload.Player.Y /= 10000.0
+		payload.Player.Z /= 10000.0
+
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(payload)
+
+	})
+
+	// 3. POI-Koordinaten-Endpoint (/pois)
+	mux.HandleFunc("/pois", func(w http.ResponseWriter, r *http.Request) {
+		setCORSHeaders(w)
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		data, err := os.ReadFile(poisFilePath)
+		if err != nil {
+			fallback := POIsFile{
+				Version: 1,
+				POIs:    []POIItem{},
+			}
+			_ = json.NewEncoder(w).Encode(fallback)
+			return
+		}
+
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(data)
 	})
 
 	addr := fmt.Sprintf("127.0.0.1:%d", *port)
+
 	log.Print(tr.T("server_started", serviceVersion, addr, tr.Lang))
 	log.Print(tr.T("watching_file", coordsFilePath))
 
@@ -129,4 +247,49 @@ func main() {
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatalf(tr.T("server_error", err))
 	}
+}
+
+func validateDevKey(r *http.Request, dataDir string) bool {
+	keyFile := filepath.Join(dataDir, "dev_key.txt")
+	raw, err := os.ReadFile(keyFile)
+	if err != nil {
+		return false
+	}
+	expected := strings.TrimSpace(string(raw))
+	if expected == "" {
+		return false
+	}
+	provided := strings.TrimSpace(r.Header.Get("X-Dev-Key"))
+	return provided != "" && provided == expected
+}
+
+func handleDevVerify(w http.ResponseWriter, r *http.Request, dataDir string) {
+	w.Header().Set("Content-Type", "application/json")
+	valid := validateDevKey(r, dataDir)
+	json.NewEncoder(w).Encode(map[string]bool{
+		"valid": valid,
+	})
+}
+
+func handleDevScanPois(w http.ResponseWriter, r *http.Request, dataDir string) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !validateDevKey(r, dataDir) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	triggerPath := filepath.Join(dataDir, "scan_now.txt")
+	if err := os.WriteFile(triggerPath, []byte("scan\n"), 0644); err != nil {
+		http.Error(w, "Failed to write scan trigger", http.StatusInternalServerError)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]any{
+		"ok":      true,
+		"message": "Scan-Trigger gesetzt (scan_now.txt angelegt).",
+	})
 }
